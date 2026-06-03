@@ -10,6 +10,7 @@ import {
   isValidSourceMedium, parseUtmParams, isMacro, isKnownCode,
 } from '../src/validate.js';
 import { PRODUCTS, CHANNELS } from '../src/dictionaries.js';
+import { CATALOG } from '../src/catalog.js';
 
 /* ---------------- name builders ---------------- */
 
@@ -194,6 +195,33 @@ test('isKnownCode resolves registry membership', () => {
 test('LOOKER_FORMULAS extract the right tokens conceptually', () => {
   assert.ok(LOOKER_FORMULAS['Product (from utm_content)'].includes('REGEXP_EXTRACT'));
   assert.equal(Object.keys(LOOKER_FORMULAS).length, 6);
+});
+
+/* ---------------- real catalog integrity ---------------- */
+
+test('catalog is non-empty and well-formed', () => {
+  assert.ok(CATALOG.length > 100, `expected a real catalog, got ${CATALOG.length}`);
+  for (const p of CATALOG) {
+    assert.ok(p.ar || p.en, 'product needs a name');
+    assert.ok(typeof p.family === 'string' && p.family, 'product needs a family');
+  }
+});
+
+test('every catalog family resolves to a real family code in the registry', () => {
+  for (const p of CATALOG) {
+    assert.ok(isKnownCode('product', p.family),
+      `catalog product "${p.ar || p.en}" maps to unknown family "${p.family}"`);
+  }
+});
+
+test('every catalog family produces a valid campaign + ad name', () => {
+  const families = [...new Set(CATALOG.map((p) => p.family))];
+  for (const fam of families) {
+    const c = buildCampaignName({ platform: 'meta', funnel: 'tof', product: fam, objective: 'sales', yyyymm: '202606' });
+    const ad = buildAdName({ product: fam, creativetype: 'vid', angle: 'prb', version: 'v1' });
+    assert.equal(validateName(c, 'campaign').valid, true, `bad campaign for ${fam}: ${c}`);
+    assert.equal(validateName(ad, 'ad').valid, true, `bad ad for ${fam}: ${ad}`);
+  }
 });
 
 test('isMacro detects all three platform syntaxes', () => {

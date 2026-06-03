@@ -226,6 +226,8 @@ export const PRODUCTS = {
   oudaryani: { en: 'Aryani Oud', ar: 'العود الارياني' },
   oudkala: { en: 'Kalamantan Oud', ar: 'عود كلمنتان طبيعي' },
   oudmoroccan: { en: 'Moroccan Asqoun Oud', ar: 'العود المروكي الاصقون' },
+  oudcambodi: { en: 'Cambodian Oud', ar: 'العود الكمبودي' },
+  oudnatural: { en: 'Natural Oud (unspecified type)', ar: 'العود الطبيعي' },
   oudenhanced: { en: 'Enhanced/Treated Oud', ar: 'العود المحسّن' },
   dehnoud: { en: 'Dehn Al Oud (oud oil)', ar: 'دهن العود' },
   dehndiwan: { en: 'Mukhallat Al-Diwan oil', ar: 'مخلط الديوان (دهن)' },

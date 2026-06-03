@@ -12,6 +12,7 @@ import {
   currentYyyymm, LOOKER_FORMULAS,
 } from '../src/naming.js';
 import { validateName, validateUrl } from '../src/validate.js';
+import { CATALOG } from '../src/catalog.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, attrs = {}, children = []) => {
@@ -32,6 +33,112 @@ function fillSelect(sel, dict, labelFn) {
   for (const key of Object.keys(dict)) {
     sel.append(el('option', { value: key }, labelFn(key, dict[key])));
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Product combobox — search the real catalog, resolve a family code   */
+/* ------------------------------------------------------------------ */
+// Build a flat, searchable index: one entry per real product, plus one
+// "(whole family)" entry per family for campaigns not tied to a SKU.
+function buildProductIndex() {
+  const byFamily = new Map();
+  for (const p of CATALOG) {
+    if (!byFamily.has(p.family)) byFamily.set(p.family, []);
+    byFamily.get(p.family).push(p);
+  }
+  const entries = [];
+  for (const [family, products] of byFamily) {
+    const famLabel = (PRODUCTS[family] && PRODUCTS[family].en) || family;
+    entries.push({ family, label: `${famLabel} — whole family`, ar: '', isFamily: true,
+      q: `${family} ${famLabel}`.toLowerCase() });
+    for (const p of products) {
+      entries.push({ family, label: p.en || p.ar, ar: p.ar, isFamily: false,
+        q: `${p.ar} ${p.en} ${family} ${famLabel} ${p.sku}`.toLowerCase() });
+    }
+  }
+  return entries;
+}
+const PRODUCT_INDEX = buildProductIndex();
+
+function makeProductPicker(host, { onChange, initialFamily } = {}) {
+  host.innerHTML = '';
+  const input = el('input', { class: 'combo-input', type: 'text', placeholder: 'type a product or family…', autocomplete: 'off' });
+  const list = el('div', { class: 'combo-list', hidden: 'hidden' });
+  const picked = el('p', { class: 'combo-picked' });
+  host.append(input, list, picked);
+
+  let family = initialFamily || null;
+  let activeIdx = -1;
+  let filtered = [];
+
+  function setFamily(f, displayLabel, fireChange = true) {
+    family = f;
+    picked.textContent = f ? `→ code: ${f}` : '';
+    if (displayLabel !== undefined) input.value = displayLabel;
+    if (fireChange && onChange) onChange(f);
+  }
+
+  function render(query) {
+    const q = (query || '').trim().toLowerCase();
+    filtered = q ? PRODUCT_INDEX.filter((e) => e.q.includes(q)) : PRODUCT_INDEX;
+    list.innerHTML = '';
+    if (filtered.length === 0) {
+      list.append(el('div', { class: 'combo-empty', text: 'No match in the catalog.' }));
+      return;
+    }
+    let lastFam = null;
+    filtered.slice(0, 60).forEach((e, i) => {
+      if (e.family !== lastFam) {
+        lastFam = e.family;
+        const fl = (PRODUCTS[e.family] && PRODUCTS[e.family].en) || e.family;
+        list.append(el('div', { class: 'combo-group', text: `${fl}  ·  ${e.family}` }));
+      }
+      const item = el('div', { class: 'combo-item' + (e.isFamily ? ' is-family' : '') + (i === activeIdx ? ' active' : ''), 'data-i': String(i) }, [
+        el('span', { class: e.isFamily ? '' : 'ar', text: e.isFamily ? e.label : e.ar }),
+        el('span', { class: 'fam', text: e.family }),
+      ]);
+      item.addEventListener('mousedown', (ev) => { // mousedown beats input blur
+        ev.preventDefault();
+        choose(e);
+      });
+      list.append(item);
+    });
+    if (filtered.length > 60) {
+      list.append(el('div', { class: 'combo-empty', text: `+${filtered.length - 60} more — keep typing to narrow.` }));
+    }
+  }
+
+  function choose(e) {
+    setFamily(e.family, e.isFamily ? (PRODUCTS[e.family]?.en || e.family) : e.ar || e.label);
+    list.hidden = true;
+    activeIdx = -1;
+  }
+
+  input.addEventListener('focus', () => { render(input.value === pickedDisplay() ? '' : input.value); list.hidden = false; });
+  input.addEventListener('input', () => { activeIdx = -1; render(input.value); list.hidden = false; });
+  input.addEventListener('blur', () => { setTimeout(() => (list.hidden = true), 120); });
+  input.addEventListener('keydown', (ev) => {
+    if (list.hidden) return;
+    const max = Math.min(filtered.length, 60);
+    if (ev.key === 'ArrowDown') { activeIdx = Math.min(activeIdx + 1, max - 1); render(input.value); ev.preventDefault(); }
+    else if (ev.key === 'ArrowUp') { activeIdx = Math.max(activeIdx - 1, 0); render(input.value); ev.preventDefault(); }
+    else if (ev.key === 'Enter' && activeIdx >= 0) { choose(filtered[activeIdx]); ev.preventDefault(); }
+    else if (ev.key === 'Escape') { list.hidden = true; }
+  });
+  function pickedDisplay() { return input.value; }
+
+  const api = {
+    getValue: () => family,
+    // Programmatic set (init + cross-picker sync): update display only, never
+    // re-fire onChange — the caller drives render() to avoid TDZ/loops.
+    setFamily: (f) => {
+      const ent = PRODUCT_INDEX.find((e) => e.isFamily && e.family === f)
+        || PRODUCT_INDEX.find((e) => e.family === f);
+      setFamily(f, ent ? (ent.isFamily ? (PRODUCTS[f]?.en || f) : ent.ar) : f, false);
+    },
+  };
+  if (initialFamily) api.setFamily(initialFamily);
+  return api;
 }
 
 /* ------------------------------------------------------------------ */
@@ -89,34 +196,42 @@ function initNameBuilder(nav) {
   const withName = (k, o) => `${k} — ${o.en || o.label || o}`;
   fillSelect($('n_platform'), PLATFORMS, (k, v) => `${k} — ${v}`);
   fillSelect($('n_funnel'), FUNNELS, withName);
-  fillSelect($('n_product'), PRODUCTS, (k, v) => `${k} — ${v.en}`);
   fillSelect($('n_objective'), OBJECTIVES, (k, v) => `${k} — ${v}`);
   fillSelect($('n_audience'), AUDIENCES, (k, v) => `${k} — ${v}`);
   fillSelect($('n_placement'), PLACEMENTS, (k, v) => `${k} — ${v}`);
   fillSelect($('n_geo'), GEOS, (k, v) => `${k} — ${v}`);
-  fillSelect($('n_ad_product'), PRODUCTS, (k, v) => `${k} — ${v.en}`);
   fillSelect($('n_type'), CREATIVE_TYPES, (k, v) => `${k} — ${v}`);
   fillSelect($('n_angle'), ANGLES, (k, v) => `${k} — ${v}`);
 
+  // Product pickers search the real catalog and resolve to a family code.
+  // Campaign product is the master; selecting it syncs the ad product (B3).
+  const campaignProduct = makeProductPicker($('n_product_pick'), {
+    initialFamily: 'oudhindi',
+    onChange: (f) => { adProduct.setFamily(f); render(); },
+  });
+  const adProduct = makeProductPicker($('n_ad_product_pick'), {
+    initialFamily: 'oudhindi',
+    onChange: () => render(),
+  });
+
   $('n_yyyymm').value = currentYyyymm();
-  // sensible defaults that reproduce the worked example
-  $('n_product').value = 'oudhindi';
-  $('n_ad_product').value = 'oudhindi';
   $('n_audience').value = 'lkl3';
 
-  const ids = ['n_platform', 'n_funnel', 'n_product', 'n_objective', 'n_yyyymm',
-    'n_audience', 'n_placement', 'n_geo', 'n_ad_product', 'n_type', 'n_angle', 'n_version'];
+  const ids = ['n_platform', 'n_funnel', 'n_objective', 'n_yyyymm',
+    'n_audience', 'n_placement', 'n_geo', 'n_type', 'n_angle', 'n_version'];
 
   function render() {
+    const campaignFam = campaignProduct.getValue();
+    const adFam = adProduct.getValue();
     const campaign = buildCampaignName({
       platform: $('n_platform').value, funnel: $('n_funnel').value,
-      product: $('n_product').value, objective: $('n_objective').value, yyyymm: $('n_yyyymm').value,
+      product: campaignFam, objective: $('n_objective').value, yyyymm: $('n_yyyymm').value,
     });
     const adset = buildAdSetName({
       audience: $('n_audience').value, placement: $('n_placement').value, geo: $('n_geo').value,
     });
     const ad = buildAdName({
-      product: $('n_ad_product').value, creativetype: $('n_type').value,
+      product: adFam, creativetype: $('n_type').value,
       angle: $('n_angle').value, version: $('n_version').value.trim().toLowerCase(),
     });
     $('out_campaign').textContent = campaign;
@@ -141,16 +256,14 @@ function initNameBuilder(nav) {
 
     // Product-sync reminder (B3): campaign product must equal ad product.
     const syncBox = $('ad_product_sync');
-    if ($('n_product').value !== $('n_ad_product').value) {
-      syncBox.textContent = `⚠ Campaign product is "${$('n_product').value}" but ad product is "${$('n_ad_product').value}" — B3 says they must match.`;
+    if (campaignFam && adFam && campaignFam !== adFam) {
+      syncBox.textContent = `⚠ Campaign product is "${campaignFam}" but ad product is "${adFam}" — B3 says they must match.`;
     } else {
       syncBox.textContent = '';
     }
   }
 
   ids.forEach((id) => $(id).addEventListener('input', render));
-  // keep the two product pickers in sync when the campaign one changes
-  $('n_product').addEventListener('change', () => { $('n_ad_product').value = $('n_product').value; render(); });
 
   $('name_to_utm').addEventListener('click', () => {
     window.__prefillUtm = {
@@ -336,8 +449,10 @@ function regTable(title, rows) {
 
 function initRegistry() {
   const root = $('registry_tables');
-  root.append(regTable('Product codes — LOCKED',
+  root.append(regTable('Product FAMILY codes — LOCKED (used in names/UTMs)',
     Object.entries(PRODUCTS).map(([k, v]) => [k, v.en, v.ar])));
+  root.append(regTable(`Real catalog → family (${CATALOG.length} products from the store export)`,
+    CATALOG.map((p) => [p.family, p.en || p.ar, p.ar])));
   root.append(regTable('Platform codes', Object.entries(PLATFORMS).map(([k, v]) => [k, v, ''])));
   root.append(regTable('Funnel stages', Object.entries(FUNNELS).map(([k, v]) => [k, `${v.en} — ${v.use}`, ''])));
   root.append(regTable('Objectives', Object.entries(OBJECTIVES).map(([k, v]) => [k, v, ''])));

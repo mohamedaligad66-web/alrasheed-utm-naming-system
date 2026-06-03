@@ -71,14 +71,31 @@ LOWERCASE · ASCII · NO SPACES · LOCK PRODUCT CODE · DON'T RENAME LIVE
 
 ## Extending the system (governance)
 
-A code is valid **only if it exists in the registry**. To add a new SKU,
-audience, angle, etc.:
+A code is valid **only if it exists in the registry**. To add a new audience,
+angle, funnel, etc.:
 
 1. Add one row to the matching object in [`src/dictionaries.js`](src/dictionaries.js).
 2. That's it — it now appears in the dropdowns, the registry, and is accepted
    by the validator everywhere. No other file changes.
 
 This is what prevents `oudhindi` / `oud_hindi` / `hindioud` drift.
+
+### Products: real catalog → family code
+
+The Name Builder's product field searches the **real store catalog**
+([`src/catalog.js`](src/catalog.js), generated from the store export). You pick
+an actual product (Arabic or English, searchable), and the campaign/ad **name
+uses its locked FAMILY code** — `oudhindi`, `mabkhara`, `dehnoud`, `giftset`,
+`perfume`, `bundle`, `accessories`, `saffron`, `oudmoroccan`, `oudsailani`,
+`oudkala`, `oudaryani`, `oudcambodi`, `oudnatural`.
+
+This keeps UTMs and Looker clean (a handful of stable codes) while staying tied
+to the products you actually sell. Oud is split by **type** (the most valuable
+segmentation for the store); everything else rolls up to its category family.
+
+**To refresh after catalog changes:** re-export products from the store and
+regenerate `src/catalog.js`. Every catalog entry's family is checked against the
+registry by the test suite, so a typo can't slip through.
 
 ### Pre-launch QA checklist (built into the Validator)
 
