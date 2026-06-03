@@ -1,0 +1,12 @@
+{
+  "name": "alrasheed-utm-naming-system",
+  "version": "1.0.0",
+  "description": "AL RSHEED OUD — operational UTM governance & universal ad-naming studio for media buyers and analysts.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "serve": "node scripts/serve.js"
+  },
+  "license": "MIT",
+  "private": true
+}

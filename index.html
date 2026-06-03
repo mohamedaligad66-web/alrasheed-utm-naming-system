@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AL RSHEED OUD — UTM &amp; Naming Studio</title>
+  <meta name="description" content="Operational UTM governance and universal ad-naming studio for AL RSHEED OUD media buyers and analysts." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%95%8B%EF%B8%8F%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-mark">AR</span>
+      <div class="brand-text">
+        <h1>AL RSHEED OUD</h1>
+        <p class="subtitle">UTM &amp; Naming Studio · <span dir="rtl">متجر الرشيد للعود والعطور</span></p>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Tools">
+      <button class="tab" data-tab="name" role="tab">🏷️ Name Builder</button>
+      <button class="tab" data-tab="utm" role="tab">🔗 UTM Builder</button>
+      <button class="tab" data-tab="validate" role="tab">✅ Validator</button>
+      <button class="tab" data-tab="registry" role="tab">📚 Registry</button>
+      <button class="tab" data-tab="reference" role="tab">📌 Reference</button>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- ============================ NAME BUILDER ============================ -->
+    <section class="panel" data-panel="name">
+      <div class="panel-intro">
+        <h2>Name Builder</h2>
+        <p>Pick from the locked registry. The three level-names below follow the convention exactly — type them into Meta / Snapchat / TikTok / Google verbatim, and the macros copy them into your UTMs.</p>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <h3>① Campaign <span class="muted">platform_funnel_product_objective_yyyymm</span></h3>
+          <label>Platform <select id="n_platform"></select></label>
+          <label>Funnel <select id="n_funnel"></select></label>
+          <label>Product <select id="n_product"></select></label>
+          <label>Objective <select id="n_objective"></select></label>
+          <label>Month (yyyymm) <input id="n_yyyymm" inputmode="numeric" maxlength="6" /></label>
+          <div class="output-row">
+            <output id="out_campaign" class="code-out"></output>
+            <button class="copy" data-copy="out_campaign">Copy</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>② Ad set / group <span class="muted">audience_placement_geo</span></h3>
+          <label>Audience <select id="n_audience"></select></label>
+          <label>Placement <select id="n_placement"></select></label>
+          <label>Geo <select id="n_geo"></select></label>
+          <div class="output-row">
+            <output id="out_adset" class="code-out"></output>
+            <button class="copy" data-copy="out_adset">Copy</button>
+          </div>
+        </div>
+
+        <div class="card highlight">
+          <h3>③ Ad name <span class="muted">= utm_content (canonical creative ID)</span></h3>
+          <label>Product <select id="n_ad_product"></select></label>
+          <label>Creative type <select id="n_type"></select></label>
+          <label>Angle <select id="n_angle"></select></label>
+          <label>Version <input id="n_version" value="v1" /></label>
+          <div class="output-row">
+            <output id="out_ad" class="code-out strong"></output>
+            <button class="copy" data-copy="out_ad">Copy</button>
+          </div>
+          <p class="hint" id="ad_product_sync"></p>
+        </div>
+      </div>
+
+      <div class="callout" id="name_status"></div>
+
+      <div class="card">
+        <h3>Send to UTM Builder</h3>
+        <p class="muted">Use these three names as manual UTM values on the next tab.</p>
+        <button class="primary" id="name_to_utm">Open in UTM Builder →</button>
+      </div>
+    </section>
+
+    <!-- ============================ UTM BUILDER ============================ -->
+    <section class="panel" data-panel="utm" hidden>
+      <div class="panel-intro">
+        <h2>UTM Builder</h2>
+        <p>Source &amp; medium are locked by the channel you pick — never free-typed. Use <strong>Macro mode</strong> to paste straight into a platform's tracking field, or <strong>Manual mode</strong> for hand-built links (email, SMS, influencers).</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <label>Channel <select id="u_channel"></select></label>
+          <p class="channel-meta" id="u_channel_meta"></p>
+
+          <label id="u_source_wrap" hidden>Network source <select id="u_source"></select></label>
+
+          <fieldset class="mode">
+            <legend>Mode</legend>
+            <label class="radio"><input type="radio" name="u_mode" value="macro" checked /> Macro (paste into platform)</label>
+            <label class="radio"><input type="radio" name="u_mode" value="manual" /> Manual (hand-built link)</label>
+          </fieldset>
+
+          <label>Landing page URL <input id="u_base" placeholder="https://alrsheedoud.com/products/..." /></label>
+
+          <div id="u_manual_fields">
+            <label>utm_campaign <input id="u_campaign" placeholder="meta_tof_oudhindi_sales_202606" /></label>
+            <label>utm_term <span class="muted">(ad set / audience)</span> <input id="u_term" placeholder="lkl3_feed_ksa" /></label>
+            <label>utm_content <span class="muted">(ad / creative ID)</span> <input id="u_content" placeholder="oudhindi_vid_prb_v1" /></label>
+          </div>
+        </div>
+
+        <div class="card highlight">
+          <h3>Result</h3>
+          <label>Full tagged URL
+            <textarea id="u_url" rows="4" readonly></textarea>
+          </label>
+          <div class="btn-row">
+            <button class="copy" data-copy="u_url">Copy URL</button>
+            <button class="copy" data-copy="u_query">Copy query only</button>
+          </div>
+          <output id="u_query" hidden></output>
+          <div class="callout" id="u_status"></div>
+          <table class="kv" id="u_breakdown"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ VALIDATOR ============================ -->
+    <section class="panel" data-panel="validate" hidden>
+      <div class="panel-intro">
+        <h2>Validator — pre-launch QA</h2>
+        <p>Paste a name or a full tagged URL. Get a pass/fail checklist against every global rule and the registry — before you spend a riyal.</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <label>What are you checking?
+            <select id="v_kind">
+              <option value="url">Full URL / UTM query</option>
+              <option value="campaign">Campaign name</option>
+              <option value="adset">Ad set / group name</option>
+              <option value="ad">Ad name (utm_content)</option>
+            </select>
+          </label>
+          <label>Paste here
+            <textarea id="v_input" rows="4" placeholder="oudhindi_vid_prb_v1"></textarea>
+          </label>
+          <button class="primary" id="v_run">Validate</button>
+          <div class="examples">
+            <span class="muted">Try:</span>
+            <button class="chip" data-ex="oudhindi_vid_prb_v1">good ad name</button>
+            <button class="chip" data-ex="OudHindi_VID_prb_v1">bad casing</button>
+            <button class="chip" data-ex="https://alrsheedoud.com?utm_source=Meta&utm_medium=social&utm_campaign=test">bad url</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Result</h3>
+          <div id="v_result" class="result-box"><p class="muted">Results appear here.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ REGISTRY ============================ -->
+    <section class="panel" data-panel="registry" hidden>
+      <div class="panel-intro">
+        <h2>Registry — the single source of truth</h2>
+        <p>A code is valid only if it lives here. New SKU? It must be added to the registry first. <input id="reg_search" placeholder="🔍 filter codes…" class="search" /></p>
+      </div>
+      <div id="registry_tables"></div>
+    </section>
+
+    <!-- ============================ REFERENCE ============================ -->
+    <section class="panel" data-panel="reference" hidden>
+      <div class="panel-intro">
+        <h2>Reference</h2>
+        <p>The rules, the channel matrix, GA4 setup, and the Looker Studio formulas — everything in one place.</p>
+      </div>
+      <div id="reference_content"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <footer class="app-footer">
+    <span>AL RSHEED OUD · UTM &amp; Naming Studio</span>
+    <span class="muted">LOWERCASE · ASCII · NO SPACES · LOCK PRODUCT CODE · DON'T RENAME LIVE</span>
+  </footer>
+
+  <script type="module" src="assets/app.js"></script>
+</body>
+</html>
