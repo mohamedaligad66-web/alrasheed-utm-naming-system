@@ -2,7 +2,7 @@ name: Deploy UTM & Naming Studio to Pages
 
 on:
   push:
-    branches: ["main", "master"]
+    branches: ["main", "master", "claude/epic-fermat-Psac3"]
   workflow_dispatch:
 
 permissions:
@@ -33,6 +33,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+        with:
+          enablement: true   # switch Pages to the "GitHub Actions" source on first deploy
       - uses: actions/upload-pages-artifact@v3
         with:
           path: "."
